@@ -38,6 +38,15 @@ For a dependency change:
 
 Commit resulting `uv.lock` and `BUILD.bazel` changes.
 
+For a change to a `uses:` line in `.github/workflows/`, regenerate the workflow
+dependency lockfile with the `gh actions-lock` GitHub CLI extension (install it
+once with `gh extension install github/gh-actions-lock`), then commit the
+resulting `.github/workflows/actions.lock` with the workflow change:
+
+```sh
+gh actions-lock
+```
+
 Use [Conventional Commits](https://www.conventionalcommits.org/), such as
 `fix: handle empty responses` or `feat: add a resource`. Release Please uses
 these commits to choose the next version and build the changelog.
