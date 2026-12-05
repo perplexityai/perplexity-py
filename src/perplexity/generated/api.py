@@ -907,6 +907,8 @@ class ContextStatusInput(BaseModel):
         "crawl_timeout",
         "no_text",
         "no_content",
+        "transient_error",
+        "persistent_error",
         "internal_error",
     ]
 
@@ -924,6 +926,8 @@ class ContextStatusOutput(BaseModel):
         "crawl_timeout",
         "no_text",
         "no_content",
+        "transient_error",
+        "persistent_error",
         "internal_error",
     ]
 
