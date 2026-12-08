@@ -60,6 +60,10 @@ def _without_omitted_headers(values: Mapping[str, object]) -> dict[str, str]:
     return {key: str(value) for key, value in values.items() if value is not omit}
 
 
+AllowedToolCallersInput: TypeAlias = list[Literal["direct", "programmatic"]]
+AllowedToolCallersOutput: TypeAlias = list[Literal["direct", "programmatic"]]
+
+
 class AnnotationInput(BaseModel):
     end_index: Optional[int] = None
     start_index: Optional[int] = None
@@ -757,6 +761,7 @@ CompletionResponseTypeOutput: TypeAlias = Literal["message", "info", "end_of_str
 
 
 class ConnectorToolInput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersInput"] = None
     allowed_tools: Optional[list[str]] = None
     id: str
     require_approval: Optional["RequireApprovalInput"] = None
@@ -766,6 +771,7 @@ class ConnectorToolInput(BaseModel):
 
 
 class ConnectorToolOutput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersOutput"] = None
     allowed_tools: Optional[list[str]] = None
     id: str
     require_approval: Optional["RequireApprovalOutput"] = None
@@ -907,6 +913,8 @@ class ContextStatusInput(BaseModel):
         "crawl_timeout",
         "no_text",
         "no_content",
+        "transient_error",
+        "persistent_error",
         "internal_error",
     ]
 
@@ -924,6 +932,8 @@ class ContextStatusOutput(BaseModel):
         "crawl_timeout",
         "no_text",
         "no_content",
+        "transient_error",
+        "persistent_error",
         "internal_error",
     ]
 
@@ -1096,6 +1106,18 @@ class DecisionChoiceQuestionOutput(BaseModel):
     type: Literal["choice"]
 
 
+class DecisionFetchedResultInput(BaseModel):
+    snippet: str
+    title: str
+    url: str
+
+
+class DecisionFetchedResultOutput(BaseModel):
+    snippet: str
+    title: str
+    url: str
+
+
 class DecisionNoulAnswerInput(BaseModel):
     noul: float
     type: Literal["noul"]
@@ -1168,6 +1190,22 @@ class DecisionScoreQuestionOutput(BaseModel):
     type: Literal["score"]
 
 
+class DecisionSearchResultInput(BaseModel):
+    date: Optional[str] = None
+    last_updated: Optional[str] = None
+    snippet: str
+    title: str
+    url: str
+
+
+class DecisionSearchResultOutput(BaseModel):
+    date: Optional[str] = None
+    last_updated: Optional[str] = None
+    snippet: str
+    title: str
+    url: str
+
+
 class DecisionToolCallDetailsInput(BaseModel):
     invocation: int
 
@@ -1189,12 +1227,16 @@ class DecisionUsageOutput(BaseModel):
 
 
 class DecisionsRequestInput(BaseModel):
+    max_staleness: Optional[int] = None
+    mode: Optional[Literal["web_grounding"]] = None
     model: str
     questions: dict[str, "DecisionQuestionInput"]
     state: Union[str, dict[str, Any], list[Any]]
 
 
 class DecisionsRequestOutput(BaseModel):
+    max_staleness: Optional[int] = None
+    mode: Optional[Literal["web_grounding"]] = None
     model: str
     questions: dict[str, "DecisionQuestionOutput"]
     state: Union[str, dict[str, Any], list[Any]]
@@ -1202,13 +1244,17 @@ class DecisionsRequestOutput(BaseModel):
 
 class DecisionsResponseInput(BaseModel):
     answers: dict[str, "DecisionAnswerInput"]
+    fetched_results: Optional[list["DecisionFetchedResultInput"]] = None
     model: str
+    search_results: Optional[list["DecisionSearchResultInput"]] = None
     usage: "DecisionUsageInput"
 
 
 class DecisionsResponseOutput(BaseModel):
     answers: dict[str, "DecisionAnswerOutput"]
+    fetched_results: Optional[list["DecisionFetchedResultOutput"]] = None
     model: str
+    search_results: Optional[list["DecisionSearchResultOutput"]] = None
     usage: "DecisionUsageOutput"
 
 
@@ -1446,13 +1492,25 @@ class FetchUrlResultsOutputItemOutput(BaseModel):
 
 
 class FetchUrlToolInput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersInput"] = None
+    filters: Optional["FetchUrlToolFiltersInput"] = None
     max_urls: Optional[int] = None
     type: Literal["fetch_url"]
 
 
 class FetchUrlToolOutput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersOutput"] = None
+    filters: Optional["FetchUrlToolFiltersOutput"] = None
     max_urls: Optional[int] = None
     type: Literal["fetch_url"]
+
+
+class FetchUrlToolFiltersInput(BaseModel):
+    snapshot_as_of: Optional[AwareDatetime] = None
+
+
+class FetchUrlToolFiltersOutput(BaseModel):
+    snapshot_as_of: Optional[str] = None
 
 
 class FileDeletedInput(BaseModel):
@@ -1517,17 +1575,48 @@ class FileUploadOutput(BaseModel):
     purpose: Literal["batch"]
 
 
+class FinanceResultInput(BaseModel):
+    category: str
+    content: str
+    sources: Optional[list[str]] = None
+    tickers: Optional[list[str]] = None
+
+
+class FinanceResultOutput(BaseModel):
+    category: str
+    content: str
+    sources: Optional[list[str]] = None
+    tickers: Optional[list[str]] = None
+
+
+class FinanceResultsOutputItemInput(BaseModel):
+    categories: Optional[list[str]] = None
+    results: list["FinanceResultInput"]
+    tickers: Optional[list[str]] = None
+    type: Literal["finance_results"]
+
+
+class FinanceResultsOutputItemOutput(BaseModel):
+    categories: Optional[list[str]] = None
+    results: list["FinanceResultOutput"]
+    tickers: Optional[list[str]] = None
+    type: Literal["finance_results"]
+
+
 class FinanceSearchToolInput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersInput"] = None
     type: Literal["finance_search"]
 
 
 class FinanceSearchToolOutput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersOutput"] = None
     type: Literal["finance_search"]
 
 
 class FunctionCallInputInput(BaseModel):
     arguments: str
     call_id: str
+    caller: Optional["ProgramToolCallerInput"] = None
     name: str
     thought_signature: Optional[str] = None
     type: Literal["function_call"]
@@ -1536,6 +1625,7 @@ class FunctionCallInputInput(BaseModel):
 class FunctionCallInputOutput(BaseModel):
     arguments: str
     call_id: str
+    caller: Optional["ProgramToolCallerOutput"] = None
     name: str
     thought_signature: Optional[str] = None
     type: Literal["function_call"]
@@ -1555,6 +1645,7 @@ class FunctionCallOutputImagePartOutput(BaseModel):
 
 class FunctionCallOutputInputInput(BaseModel):
     call_id: str
+    caller: Optional["ProgramToolCallerInput"] = None
     id: Optional[str] = None
     name: Optional[str] = None
     output: Union[
@@ -1570,6 +1661,7 @@ class FunctionCallOutputInputInput(BaseModel):
 
 class FunctionCallOutputInputOutput(BaseModel):
     call_id: str
+    caller: Optional["ProgramToolCallerOutput"] = None
     id: Optional[str] = None
     name: Optional[str] = None
     output: Union[
@@ -1588,6 +1680,7 @@ class FunctionCallOutputInputOutput(BaseModel):
 class FunctionCallOutputItemInput(BaseModel):
     arguments: str
     call_id: str
+    caller: Optional["ProgramToolCallerInput"] = None
     id: str
     name: str
     status: "StatusInput"
@@ -1598,6 +1691,7 @@ class FunctionCallOutputItemInput(BaseModel):
 class FunctionCallOutputItemOutput(BaseModel):
     arguments: str
     call_id: str
+    caller: Optional["ProgramToolCallerOutput"] = None
     id: str
     name: str
     status: "StatusOutput"
@@ -1630,16 +1724,20 @@ class FunctionSpecOutput(BaseModel):
 
 
 class FunctionToolInput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersInput"] = None
     description: Optional[str] = None
     name: str
+    output_schema: Optional[dict[str, Any]] = None
     parameters: Optional[dict[str, Any]] = None
     strict: Optional[bool] = None
     type: Literal["function"]
 
 
 class FunctionToolOutput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersOutput"] = None
     description: Optional[str] = None
     name: str
+    output_schema: Optional[dict[str, Any]] = None
     parameters: Optional[dict[str, Any]] = None
     strict: Optional[bool] = None
     type: Literal["function"]
@@ -1734,12 +1832,14 @@ class ImageSearchResultsOutputItemOutput(BaseModel):
 
 
 class ImageSearchToolInput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersInput"] = None
     filters: Optional["ImageSearchFiltersInput"] = None
     max_results: Optional[int] = None
     type: Literal["image_search"]
 
 
 class ImageSearchToolOutput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersOutput"] = None
     filters: Optional["ImageSearchFiltersOutput"] = None
     max_results: Optional[int] = None
     type: Literal["image_search"]
@@ -1770,6 +1870,7 @@ class InputContentPartInput(BaseModel):
     file_url: Optional[str] = None
     filename: Optional[str] = None
     image_url: Optional[str] = None
+    prompt_cache_breakpoint: Optional["PromptCacheBreakpointInput"] = None
     text: Optional[str] = None
     type: Literal["input_text", "input_image", "input_file"]
 
@@ -1779,11 +1880,14 @@ class InputContentPartOutput(BaseModel):
     file_url: Optional[str] = None
     filename: Optional[str] = None
     image_url: Optional[str] = None
+    prompt_cache_breakpoint: Optional["PromptCacheBreakpointOutput"] = None
     text: Optional[str] = None
     type: Literal["input_text", "input_image", "input_file"]
 
 
 InputItemInput: TypeAlias = Union[
+    "ProgramOutputItemInput",
+    "ProgramResultOutputItemInput",
     "InputMessageInput",
     "FunctionCallOutputInputInput",
     "FunctionCallInputInput",
@@ -1794,6 +1898,8 @@ InputItemInput: TypeAlias = Union[
     "McpListToolsInputInput",
 ]
 InputItemOutput: TypeAlias = Union[
+    "ProgramOutputItemOutput",
+    "ProgramResultOutputItemOutput",
     "InputMessageOutput",
     "FunctionCallOutputInputOutput",
     "FunctionCallInputOutput",
@@ -2026,6 +2132,7 @@ class McpListToolsOutputItemOutput(BaseModel):
 
 
 class McpToolInput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersInput"] = None
     allowed_tools: Optional[list[str]] = None
     authorization: Optional[str] = None
     defer_loading: Optional[bool] = None
@@ -2037,6 +2144,7 @@ class McpToolInput(BaseModel):
 
 
 class McpToolOutput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersOutput"] = None
     allowed_tools: Optional[list[str]] = None
     authorization: Optional[str] = None
     defer_loading: Optional[bool] = None
@@ -2145,11 +2253,115 @@ class MonitorOutput(BaseModel):
     webhook: Optional["MonitorWebhookOutput"] = None
 
 
+class MonitorAgentFiltersInput(BaseModel):
+    exclude_domains: list["MonitorDomainInput"]
+    freshness: list["MonitorFreshnessInput"]
+    include_domains: list["MonitorDomainInput"]
+
+
+class MonitorAgentFiltersOutput(BaseModel):
+    exclude_domains: list["MonitorDomainOutput"]
+    freshness: list["MonitorFreshnessOutput"]
+    include_domains: list["MonitorDomainOutput"]
+
+
+class MonitorAgentFiltersRequestInput(BaseModel):
+    exclude_domains: Optional[list[str]] = None
+    freshness: Optional[list["MonitorFreshnessInput"]] = None
+    include_domains: Optional[list[str]] = None
+
+
+class MonitorAgentFiltersRequestOutput(BaseModel):
+    exclude_domains: Optional[list[str]] = None
+    freshness: Optional[list["MonitorFreshnessOutput"]] = None
+    include_domains: Optional[list[str]] = None
+
+
+class MonitorAgentProfileReferenceInput(BaseModel):
+    id: str
+    type: Literal["custom"]
+    version: Optional[str] = None
+
+
+class MonitorAgentProfileReferenceOutput(BaseModel):
+    id: str
+    type: Literal["custom"]
+    version: Optional[str] = None
+
+
+class MonitorAgentSourceInput(BaseModel):
+    published_at: Optional["MonitorTimestampInput"] = None
+    title: Optional[str] = None
+    url: str
+
+
+class MonitorAgentSourceOutput(BaseModel):
+    published_at: Optional["MonitorTimestampOutput"] = None
+    title: Optional[str] = None
+    url: str
+
+
+class MonitorAgentTargetInput(BaseModel):
+    effort: Optional[str] = None
+    filters: "MonitorAgentFiltersInput"
+    input: str
+    profile: Optional["MonitorAgentProfileReferenceInput"] = None
+    type: Literal["agent"]
+
+
+class MonitorAgentTargetOutput(BaseModel):
+    effort: Optional[str] = None
+    filters: "MonitorAgentFiltersOutput"
+    input: str
+    profile: Optional["MonitorAgentProfileReferenceOutput"] = None
+    type: Literal["agent"]
+
+
+class MonitorAgentTargetRequestInput(BaseModel):
+    effort: Optional[str] = None
+    filters: Optional["MonitorAgentFiltersRequestInput"] = None
+    input: str
+    profile: Optional["MonitorAgentProfileReferenceInput"] = None
+    type: Literal["agent"]
+
+
+class MonitorAgentTargetRequestOutput(BaseModel):
+    effort: Optional[str] = None
+    filters: Optional["MonitorAgentFiltersRequestOutput"] = None
+    input: str
+    profile: Optional["MonitorAgentProfileReferenceOutput"] = None
+    type: Literal["agent"]
+
+
+class MonitorAgentUpdateChangeInput(BaseModel):
+    confidence: float
+    id: "MonitorChangeIdInput"
+    sources: list["MonitorAgentSourceInput"]
+    text: str
+    title: str
+    type: Literal["agent_update"]
+    url: Optional[str] = None
+
+
+class MonitorAgentUpdateChangeOutput(BaseModel):
+    confidence: float
+    id: "MonitorChangeIdOutput"
+    sources: list["MonitorAgentSourceOutput"]
+    text: str
+    title: str
+    type: Literal["agent_update"]
+    url: Optional[str] = None
+
+
 MonitorChangeInput: TypeAlias = Union[
-    "MonitorSearchResultChangeInput", "MonitorPageChangeInput"
+    "MonitorSearchResultChangeInput",
+    "MonitorPageChangeInput",
+    "MonitorAgentUpdateChangeInput",
 ]
 MonitorChangeOutput: TypeAlias = Union[
-    "MonitorSearchResultChangeOutput", "MonitorPageChangeOutput"
+    "MonitorSearchResultChangeOutput",
+    "MonitorPageChangeOutput",
+    "MonitorAgentUpdateChangeOutput",
 ]
 MonitorChangeIdInput: TypeAlias = str
 MonitorChangeIdOutput: TypeAlias = str
@@ -2169,6 +2381,22 @@ class MonitorChangesDetectedEventOutput(BaseModel):
     object: "MonitorEventObjectOutput"
     timestamp: "MonitorTimestampOutput"
     type: Literal["monitor.changes.detected"]
+
+
+class MonitorCreatedEventInput(BaseModel):
+    data: "MonitorRunEventDataInput"
+    id: "MonitorEventIdInput"
+    object: "MonitorEventObjectInput"
+    timestamp: "MonitorTimestampInput"
+    type: Literal["monitor.created"]
+
+
+class MonitorCreatedEventOutput(BaseModel):
+    data: "MonitorRunEventDataOutput"
+    id: "MonitorEventIdOutput"
+    object: "MonitorEventObjectOutput"
+    timestamp: "MonitorTimestampOutput"
+    type: Literal["monitor.created"]
 
 
 class MonitorCronScheduleInput(BaseModel):
@@ -2219,12 +2447,14 @@ MonitorEventInput: TypeAlias = Union[
     "MonitorChangesDetectedEventInput",
     "MonitorRunCompletedEventInput",
     "MonitorPausedEventInput",
+    "MonitorCreatedEventInput",
     "MonitorWebhookTestEventInput",
 ]
 MonitorEventOutput: TypeAlias = Union[
     "MonitorChangesDetectedEventOutput",
     "MonitorRunCompletedEventOutput",
     "MonitorPausedEventOutput",
+    "MonitorCreatedEventOutput",
     "MonitorWebhookTestEventOutput",
 ]
 MonitorEventIdInput: TypeAlias = str
@@ -2232,10 +2462,16 @@ MonitorEventIdOutput: TypeAlias = str
 MonitorEventObjectInput: TypeAlias = Literal["event"]
 MonitorEventObjectOutput: TypeAlias = Literal["event"]
 MonitorEventTypeInput: TypeAlias = Literal[
-    "monitor.changes.detected", "monitor.run.completed", "monitor.paused"
+    "monitor.changes.detected",
+    "monitor.run.completed",
+    "monitor.paused",
+    "monitor.created",
 ]
 MonitorEventTypeOutput: TypeAlias = Literal[
-    "monitor.changes.detected", "monitor.run.completed", "monitor.paused"
+    "monitor.changes.detected",
+    "monitor.run.completed",
+    "monitor.paused",
+    "monitor.created",
 ]
 MonitorFreshnessInput: TypeAlias = Literal["published", "updated"]
 MonitorFreshnessOutput: TypeAlias = Literal["published", "updated"]
@@ -2259,6 +2495,22 @@ class MonitorIntervalScheduleRequestInput(BaseModel):
 class MonitorIntervalScheduleRequestOutput(BaseModel):
     interval: str
     type: Literal["interval"]
+
+
+class MonitorJudgeInput(BaseModel):
+    threshold: Optional[float] = None
+
+
+class MonitorJudgeOutput(BaseModel):
+    threshold: Optional[float] = None
+
+
+class MonitorJudgeRequestInput(BaseModel):
+    threshold: Optional[float] = None
+
+
+class MonitorJudgeRequestOutput(BaseModel):
+    threshold: Optional[float] = None
 
 
 class MonitorLastRunInput(BaseModel):
@@ -2318,11 +2570,13 @@ class MonitorPageChangeOutput(BaseModel):
 
 
 class MonitorPageTargetInput(BaseModel):
+    judge: Optional["MonitorJudgeInput"] = None
     type: Literal["page"]
     url: str
 
 
 class MonitorPageTargetOutput(BaseModel):
+    judge: Optional["MonitorJudgeOutput"] = None
     type: Literal["page"]
     url: str
 
@@ -2344,11 +2598,13 @@ class MonitorPageTargetErrorOutput(BaseModel):
 
 
 class MonitorPageTargetRequestInput(BaseModel):
+    judge: Optional["MonitorJudgeRequestInput"] = None
     type: Literal["page"]
     url: str
 
 
 class MonitorPageTargetRequestOutput(BaseModel):
+    judge: Optional["MonitorJudgeRequestOutput"] = None
     type: Literal["page"]
     url: str
 
@@ -2601,6 +2857,7 @@ class MonitorSearchResultChangeOutput(BaseModel):
 
 class MonitorSearchTargetInput(BaseModel):
     filters: "MonitorSearchFiltersInput"
+    judge: Optional["MonitorJudgeInput"] = None
     max_results: int
     query: str
     type: Literal["search"]
@@ -2608,6 +2865,7 @@ class MonitorSearchTargetInput(BaseModel):
 
 class MonitorSearchTargetOutput(BaseModel):
     filters: "MonitorSearchFiltersOutput"
+    judge: Optional["MonitorJudgeOutput"] = None
     max_results: int
     query: str
     type: Literal["search"]
@@ -2615,6 +2873,7 @@ class MonitorSearchTargetOutput(BaseModel):
 
 class MonitorSearchTargetRequestInput(BaseModel):
     filters: Optional["MonitorSearchFiltersRequestInput"] = None
+    judge: Optional["MonitorJudgeRequestInput"] = None
     max_results: Optional[int] = None
     query: str
     type: Literal["search"]
@@ -2622,6 +2881,7 @@ class MonitorSearchTargetRequestInput(BaseModel):
 
 class MonitorSearchTargetRequestOutput(BaseModel):
     filters: Optional["MonitorSearchFiltersRequestOutput"] = None
+    judge: Optional["MonitorJudgeRequestOutput"] = None
     max_results: Optional[int] = None
     query: str
     type: Literal["search"]
@@ -2630,10 +2890,10 @@ class MonitorSearchTargetRequestOutput(BaseModel):
 MonitorStatusInput: TypeAlias = Literal["active", "paused"]
 MonitorStatusOutput: TypeAlias = Literal["active", "paused"]
 MonitorTargetInput: TypeAlias = Union[
-    "MonitorSearchTargetInput", "MonitorPageTargetInput"
+    "MonitorSearchTargetInput", "MonitorPageTargetInput", "MonitorAgentTargetInput"
 ]
 MonitorTargetOutput: TypeAlias = Union[
-    "MonitorSearchTargetOutput", "MonitorPageTargetOutput"
+    "MonitorSearchTargetOutput", "MonitorPageTargetOutput", "MonitorAgentTargetOutput"
 ]
 MonitorTargetErrorInput: TypeAlias = "MonitorPageTargetErrorInput"
 MonitorTargetErrorOutput: TypeAlias = "MonitorPageTargetErrorOutput"
@@ -2656,10 +2916,14 @@ MonitorTargetErrorCodeOutput: TypeAlias = Literal[
     "http_status",
 ]
 MonitorTargetRequestInput: TypeAlias = Union[
-    "MonitorSearchTargetRequestInput", "MonitorPageTargetRequestInput"
+    "MonitorSearchTargetRequestInput",
+    "MonitorPageTargetRequestInput",
+    "MonitorAgentTargetRequestInput",
 ]
 MonitorTargetRequestOutput: TypeAlias = Union[
-    "MonitorSearchTargetRequestOutput", "MonitorPageTargetRequestOutput"
+    "MonitorSearchTargetRequestOutput",
+    "MonitorPageTargetRequestOutput",
+    "MonitorAgentTargetRequestOutput",
 ]
 MonitorTargetsInput: TypeAlias = list["MonitorTargetRequestInput"]
 MonitorTargetsOutput: TypeAlias = list["MonitorTargetRequestOutput"]
@@ -2797,8 +3061,12 @@ OutputItemInput: TypeAlias = Union[
     "MessageOutputItemInput",
     "SearchResultsOutputItemInput",
     "ImageSearchResultsOutputItemInput",
+    "PeopleSearchResultsOutputItemInput",
+    "FinanceResultsOutputItemInput",
     "FetchUrlResultsOutputItemInput",
     "FunctionCallOutputItemInput",
+    "ProgramOutputItemInput",
+    "ProgramResultOutputItemInput",
     "McpListToolsOutputItemInput",
     "McpCallOutputItemInput",
     "McpApprovalRequestOutputItemInput",
@@ -2818,8 +3086,12 @@ OutputItemOutput: TypeAlias = Union[
     "MessageOutputItemOutput",
     "SearchResultsOutputItemOutput",
     "ImageSearchResultsOutputItemOutput",
+    "PeopleSearchResultsOutputItemOutput",
+    "FinanceResultsOutputItemOutput",
     "FetchUrlResultsOutputItemOutput",
     "FunctionCallOutputItemOutput",
+    "ProgramOutputItemOutput",
+    "ProgramResultOutputItemOutput",
     "McpListToolsOutputItemOutput",
     "McpCallOutputItemOutput",
     "McpApprovalRequestOutputItemOutput",
@@ -2903,11 +3175,29 @@ class PausedEventMonitorOutput(BaseModel):
     status: Literal["paused"]
 
 
+class PeopleSearchResultsOutputItemInput(BaseModel):
+    queries: Optional[list[str]] = None
+    results: Optional[list["SearchResultInput"]]
+    type: Literal["people_search_results"]
+
+
+class PeopleSearchResultsOutputItemOutput(BaseModel):
+    queries: Optional[list[str]] = None
+    results: Optional[list["SearchResultOutput"]] = None
+    type: Literal["people_search_results"]
+
+
 class PeopleSearchToolInput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersInput"] = None
+    max_tokens: Optional[int] = None
+    max_tokens_per_page: Optional[int] = None
     type: Literal["people_search"]
 
 
 class PeopleSearchToolOutput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersOutput"] = None
+    max_tokens: Optional[int] = None
+    max_tokens_per_page: Optional[int] = None
     type: Literal["people_search"]
 
 
@@ -2923,16 +3213,84 @@ class ProfileReferenceOutput(BaseModel):
     version: Optional[str] = None
 
 
+class ProgramOutputItemInput(BaseModel):
+    call_id: str
+    code: str
+    fingerprint: str
+    id: str
+    type: Literal["program"]
+
+
+class ProgramOutputItemOutput(BaseModel):
+    call_id: str
+    code: str
+    fingerprint: str
+    id: str
+    type: Literal["program"]
+
+
+class ProgramResultOutputItemInput(BaseModel):
+    call_id: str
+    id: str
+    result: str
+    status: Literal["completed", "incomplete"]
+    type: Literal["program_output"]
+
+
+class ProgramResultOutputItemOutput(BaseModel):
+    call_id: str
+    id: str
+    result: str
+    status: Literal["completed", "incomplete"]
+    type: Literal["program_output"]
+
+
+class ProgramToolCallerInput(BaseModel):
+    caller_id: str
+    type: Literal["program"]
+
+
+class ProgramToolCallerOutput(BaseModel):
+    caller_id: str
+    type: Literal["program"]
+
+
+class ProgrammaticToolCallingToolInput(BaseModel):
+    type: Literal["programmatic_tool_calling"]
+
+
+class ProgrammaticToolCallingToolOutput(BaseModel):
+    type: Literal["programmatic_tool_calling"]
+
+
+class PromptCacheBreakpointInput(BaseModel):
+    mode: Literal["explicit"]
+
+
+class PromptCacheBreakpointOutput(BaseModel):
+    mode: Literal["explicit"]
+
+
+class PromptCacheOptionsInput(BaseModel):
+    mode: Optional[Literal["implicit", "explicit"]] = None
+    ttl: Optional[str] = None
+
+
+class PromptCacheOptionsOutput(BaseModel):
+    mode: Optional[Literal["implicit", "explicit"]] = None
+    ttl: Optional[str] = None
+
+
 class ReasoningConfigInput(BaseModel):
-    effort: Optional[Literal["none", "minimal", "low", "medium", "high", "xhigh"]] = (
-        None
-    )
+    effort: Optional[
+        Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+    ] = None
 
 
 class ReasoningConfigOutput(BaseModel):
-    effort: Optional[Literal["none", "minimal", "low", "medium", "high", "xhigh"]] = (
-        None
-    )
+    effort: Optional[
+        Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+    ] = None
 
 
 class ReasoningInputItemInput(BaseModel):
@@ -3222,6 +3580,7 @@ class ResponsesCostInput(BaseModel):
     input_cost: float
     output_cost: float
     tool_calls_cost: Optional[float] = None
+    tool_calls_cost_details: Optional[dict[str, float]] = None
     total_cost: float
 
 
@@ -3232,6 +3591,7 @@ class ResponsesCostOutput(BaseModel):
     input_cost: float
     output_cost: float
     tool_calls_cost: Optional[float] = None
+    tool_calls_cost_details: Optional[dict[str, float]] = None
     total_cost: float
 
 
@@ -3254,6 +3614,7 @@ class ResponsesRequestInput(BaseModel):
     previous_response_id: Optional[str] = None
     profile: Optional["ProfileReferenceInput"] = None
     prompt_cache_key: Optional[str] = None
+    prompt_cache_options: Optional["PromptCacheOptionsInput"] = None
     reasoning: Optional["ReasoningConfigInput"] = None
     response_format: Optional["ResponseFormatInput"] = None
     service_tier: Optional[Literal["auto", "default", "flex", "priority", "fast"]] = (
@@ -3284,6 +3645,7 @@ class ResponsesRequestOutput(BaseModel):
     previous_response_id: Optional[str] = None
     profile: Optional["ProfileReferenceOutput"] = None
     prompt_cache_key: Optional[str] = None
+    prompt_cache_options: Optional["PromptCacheOptionsOutput"] = None
     reasoning: Optional["ReasoningConfigOutput"] = None
     response_format: Optional["ResponseFormatOutput"] = None
     service_tier: Optional[Literal["auto", "default", "flex", "priority", "fast"]] = (
@@ -3352,6 +3714,7 @@ class ResponsesUsageInput(BaseModel):
     input_tokens: int
     input_tokens_details: Optional["ResponsesUsageInputTokensDetailsInput"] = None
     output_tokens: int
+    output_tokens_details: Optional["OutputTokensDetailsInput"] = None
     tool_calls_details: Optional[dict[str, "ToolCallDetailsInput"]] = None
     total_tokens: int
 
@@ -3361,6 +3724,7 @@ class ResponsesUsageOutput(BaseModel):
     input_tokens: int
     input_tokens_details: Optional["ResponsesUsageInputTokensDetailsOutput"] = None
     output_tokens: int
+    output_tokens_details: Optional["OutputTokensDetailsOutput"] = None
     tool_calls_details: Optional[dict[str, "ToolCallDetailsOutput"]] = None
     total_tokens: int
 
@@ -3368,11 +3732,13 @@ class ResponsesUsageOutput(BaseModel):
 class ResponsesUsageInputTokensDetailsInput(BaseModel):
     cache_creation_input_tokens: Optional[int] = None
     cache_read_input_tokens: Optional[int] = None
+    cached_tokens: Optional[int] = None
 
 
 class ResponsesUsageInputTokensDetailsOutput(BaseModel):
     cache_creation_input_tokens: Optional[int] = None
     cache_read_input_tokens: Optional[int] = None
+    cached_tokens: Optional[int] = None
 
 
 RoleTypeInput: TypeAlias = Literal["assistant"]
@@ -3506,10 +3872,12 @@ class SandboxResultsOutputItemOutput(BaseModel):
 
 
 class SandboxToolInput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersInput"] = None
     type: Literal["sandbox"]
 
 
 class SandboxToolOutput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersOutput"] = None
     type: Literal["sandbox"]
 
 
@@ -3758,6 +4126,7 @@ class TextDoneEventOutput(BaseModel):
 
 
 ToolInput: TypeAlias = Union[
+    "ProgrammaticToolCallingToolInput",
     "WebSearchToolInput",
     "ImageSearchToolInput",
     "FetchUrlToolInput",
@@ -3769,6 +4138,7 @@ ToolInput: TypeAlias = Union[
     "ConnectorToolInput",
 ]
 ToolOutput: TypeAlias = Union[
+    "ProgrammaticToolCallingToolOutput",
     "WebSearchToolOutput",
     "ImageSearchToolOutput",
     "FetchUrlToolOutput",
@@ -3795,12 +4165,14 @@ class ToolCallOutput(BaseModel):
 
 class ToolCallDetailsInput(BaseModel):
     cost_usd: Optional[float] = None
+    duration_ms: Optional[int] = None
     invocation: Optional[int] = None
     token_usage: Optional[list["ToolCallTokenUsageInput"]] = None
 
 
 class ToolCallDetailsOutput(BaseModel):
     cost_usd: Optional[float] = None
+    duration_ms: Optional[int] = None
     invocation: Optional[int] = None
     token_usage: Optional[list["ToolCallTokenUsageOutput"]] = None
 
@@ -3998,6 +4370,7 @@ class WebSearchFiltersInput(BaseModel):
     search_after_date_filter: Optional["DateInput"] = None
     search_before_date_filter: Optional["DateInput"] = None
     search_recency_filter: Optional["SearchRecencyFilterInput"] = None
+    snapshot_as_of: Optional[AwareDatetime] = None
 
 
 class WebSearchFiltersOutput(BaseModel):
@@ -4007,6 +4380,15 @@ class WebSearchFiltersOutput(BaseModel):
     search_after_date_filter: Optional["DateOutput"] = None
     search_before_date_filter: Optional["DateOutput"] = None
     search_recency_filter: Optional["SearchRecencyFilterOutput"] = None
+    snapshot_as_of: Optional[str] = None
+
+
+class WebSearchFiltersVariant3Input(BaseModel):
+    snapshot_as_of: Optional[AwareDatetime] = None
+
+
+class WebSearchFiltersVariant3Output(BaseModel):
+    snapshot_as_of: Optional[str] = None
 
 
 class WebSearchOptionsInput(BaseModel):
@@ -4034,7 +4416,9 @@ class WebSearchStepDetailsOutput(BaseModel):
 
 
 class WebSearchToolInput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersInput"] = None
     filters: Optional["WebSearchFiltersInput"] = None
+    max_results: Optional[int] = None
     max_tokens: Optional[int] = None
     max_tokens_per_page: Optional[int] = None
     search_context_size: Optional[Literal["low", "medium", "high"]] = None
@@ -4044,7 +4428,9 @@ class WebSearchToolInput(BaseModel):
 
 
 class WebSearchToolOutput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersOutput"] = None
     filters: Optional["WebSearchFiltersOutput"] = None
+    max_results: Optional[int] = None
     max_tokens: Optional[int] = None
     max_tokens_per_page: Optional[int] = None
     search_context_size: Optional[Literal["low", "medium", "high"]] = None
@@ -4160,6 +4546,8 @@ DecisionChoiceAnswerInput.model_rebuild(_types_namespace=globals())
 DecisionChoiceAnswerOutput.model_rebuild(_types_namespace=globals())
 DecisionChoiceQuestionInput.model_rebuild(_types_namespace=globals())
 DecisionChoiceQuestionOutput.model_rebuild(_types_namespace=globals())
+DecisionFetchedResultInput.model_rebuild(_types_namespace=globals())
+DecisionFetchedResultOutput.model_rebuild(_types_namespace=globals())
 DecisionNoulAnswerInput.model_rebuild(_types_namespace=globals())
 DecisionNoulAnswerOutput.model_rebuild(_types_namespace=globals())
 DecisionNoulCriteriaInput.model_rebuild(_types_namespace=globals())
@@ -4170,6 +4558,8 @@ DecisionScoreAnswerInput.model_rebuild(_types_namespace=globals())
 DecisionScoreAnswerOutput.model_rebuild(_types_namespace=globals())
 DecisionScoreQuestionInput.model_rebuild(_types_namespace=globals())
 DecisionScoreQuestionOutput.model_rebuild(_types_namespace=globals())
+DecisionSearchResultInput.model_rebuild(_types_namespace=globals())
+DecisionSearchResultOutput.model_rebuild(_types_namespace=globals())
 DecisionToolCallDetailsInput.model_rebuild(_types_namespace=globals())
 DecisionToolCallDetailsOutput.model_rebuild(_types_namespace=globals())
 DecisionUsageInput.model_rebuild(_types_namespace=globals())
@@ -4208,6 +4598,8 @@ FetchUrlResultsOutputItemInput.model_rebuild(_types_namespace=globals())
 FetchUrlResultsOutputItemOutput.model_rebuild(_types_namespace=globals())
 FetchUrlToolInput.model_rebuild(_types_namespace=globals())
 FetchUrlToolOutput.model_rebuild(_types_namespace=globals())
+FetchUrlToolFiltersInput.model_rebuild(_types_namespace=globals())
+FetchUrlToolFiltersOutput.model_rebuild(_types_namespace=globals())
 FileDeletedInput.model_rebuild(_types_namespace=globals())
 FileDeletedOutput.model_rebuild(_types_namespace=globals())
 FileObjectInput.model_rebuild(_types_namespace=globals())
@@ -4216,6 +4608,10 @@ FileObjectListInput.model_rebuild(_types_namespace=globals())
 FileObjectListOutput.model_rebuild(_types_namespace=globals())
 FileUploadInput.model_rebuild(_types_namespace=globals())
 FileUploadOutput.model_rebuild(_types_namespace=globals())
+FinanceResultInput.model_rebuild(_types_namespace=globals())
+FinanceResultOutput.model_rebuild(_types_namespace=globals())
+FinanceResultsOutputItemInput.model_rebuild(_types_namespace=globals())
+FinanceResultsOutputItemOutput.model_rebuild(_types_namespace=globals())
 FinanceSearchToolInput.model_rebuild(_types_namespace=globals())
 FinanceSearchToolOutput.model_rebuild(_types_namespace=globals())
 FunctionCallInputInput.model_rebuild(_types_namespace=globals())
@@ -4290,8 +4686,24 @@ ModelListInput.model_rebuild(_types_namespace=globals())
 ModelListOutput.model_rebuild(_types_namespace=globals())
 MonitorInput.model_rebuild(_types_namespace=globals())
 MonitorOutput.model_rebuild(_types_namespace=globals())
+MonitorAgentFiltersInput.model_rebuild(_types_namespace=globals())
+MonitorAgentFiltersOutput.model_rebuild(_types_namespace=globals())
+MonitorAgentFiltersRequestInput.model_rebuild(_types_namespace=globals())
+MonitorAgentFiltersRequestOutput.model_rebuild(_types_namespace=globals())
+MonitorAgentProfileReferenceInput.model_rebuild(_types_namespace=globals())
+MonitorAgentProfileReferenceOutput.model_rebuild(_types_namespace=globals())
+MonitorAgentSourceInput.model_rebuild(_types_namespace=globals())
+MonitorAgentSourceOutput.model_rebuild(_types_namespace=globals())
+MonitorAgentTargetInput.model_rebuild(_types_namespace=globals())
+MonitorAgentTargetOutput.model_rebuild(_types_namespace=globals())
+MonitorAgentTargetRequestInput.model_rebuild(_types_namespace=globals())
+MonitorAgentTargetRequestOutput.model_rebuild(_types_namespace=globals())
+MonitorAgentUpdateChangeInput.model_rebuild(_types_namespace=globals())
+MonitorAgentUpdateChangeOutput.model_rebuild(_types_namespace=globals())
 MonitorChangesDetectedEventInput.model_rebuild(_types_namespace=globals())
 MonitorChangesDetectedEventOutput.model_rebuild(_types_namespace=globals())
+MonitorCreatedEventInput.model_rebuild(_types_namespace=globals())
+MonitorCreatedEventOutput.model_rebuild(_types_namespace=globals())
 MonitorCronScheduleInput.model_rebuild(_types_namespace=globals())
 MonitorCronScheduleOutput.model_rebuild(_types_namespace=globals())
 MonitorCronScheduleRequestInput.model_rebuild(_types_namespace=globals())
@@ -4302,6 +4714,10 @@ MonitorIntervalScheduleInput.model_rebuild(_types_namespace=globals())
 MonitorIntervalScheduleOutput.model_rebuild(_types_namespace=globals())
 MonitorIntervalScheduleRequestInput.model_rebuild(_types_namespace=globals())
 MonitorIntervalScheduleRequestOutput.model_rebuild(_types_namespace=globals())
+MonitorJudgeInput.model_rebuild(_types_namespace=globals())
+MonitorJudgeOutput.model_rebuild(_types_namespace=globals())
+MonitorJudgeRequestInput.model_rebuild(_types_namespace=globals())
+MonitorJudgeRequestOutput.model_rebuild(_types_namespace=globals())
 MonitorLastRunInput.model_rebuild(_types_namespace=globals())
 MonitorLastRunOutput.model_rebuild(_types_namespace=globals())
 MonitorListInput.model_rebuild(_types_namespace=globals())
@@ -4372,10 +4788,24 @@ ParameterSpecInput.model_rebuild(_types_namespace=globals())
 ParameterSpecOutput.model_rebuild(_types_namespace=globals())
 PausedEventMonitorInput.model_rebuild(_types_namespace=globals())
 PausedEventMonitorOutput.model_rebuild(_types_namespace=globals())
+PeopleSearchResultsOutputItemInput.model_rebuild(_types_namespace=globals())
+PeopleSearchResultsOutputItemOutput.model_rebuild(_types_namespace=globals())
 PeopleSearchToolInput.model_rebuild(_types_namespace=globals())
 PeopleSearchToolOutput.model_rebuild(_types_namespace=globals())
 ProfileReferenceInput.model_rebuild(_types_namespace=globals())
 ProfileReferenceOutput.model_rebuild(_types_namespace=globals())
+ProgramOutputItemInput.model_rebuild(_types_namespace=globals())
+ProgramOutputItemOutput.model_rebuild(_types_namespace=globals())
+ProgramResultOutputItemInput.model_rebuild(_types_namespace=globals())
+ProgramResultOutputItemOutput.model_rebuild(_types_namespace=globals())
+ProgramToolCallerInput.model_rebuild(_types_namespace=globals())
+ProgramToolCallerOutput.model_rebuild(_types_namespace=globals())
+ProgrammaticToolCallingToolInput.model_rebuild(_types_namespace=globals())
+ProgrammaticToolCallingToolOutput.model_rebuild(_types_namespace=globals())
+PromptCacheBreakpointInput.model_rebuild(_types_namespace=globals())
+PromptCacheBreakpointOutput.model_rebuild(_types_namespace=globals())
+PromptCacheOptionsInput.model_rebuild(_types_namespace=globals())
+PromptCacheOptionsOutput.model_rebuild(_types_namespace=globals())
 ReasoningConfigInput.model_rebuild(_types_namespace=globals())
 ReasoningConfigOutput.model_rebuild(_types_namespace=globals())
 ReasoningInputItemInput.model_rebuild(_types_namespace=globals())
@@ -4506,6 +4936,8 @@ VideoURLInput.model_rebuild(_types_namespace=globals())
 VideoURLOutput.model_rebuild(_types_namespace=globals())
 WebSearchFiltersInput.model_rebuild(_types_namespace=globals())
 WebSearchFiltersOutput.model_rebuild(_types_namespace=globals())
+WebSearchFiltersVariant3Input.model_rebuild(_types_namespace=globals())
+WebSearchFiltersVariant3Output.model_rebuild(_types_namespace=globals())
 WebSearchOptionsInput.model_rebuild(_types_namespace=globals())
 WebSearchOptionsOutput.model_rebuild(_types_namespace=globals())
 WebSearchStepDetailsInput.model_rebuild(_types_namespace=globals())
@@ -4736,6 +5168,7 @@ ModelListResponse: TypeAlias = ModelListOutput
 Monitor: TypeAlias = MonitorOutput
 MonitorChangesDetectedEvent: TypeAlias = MonitorChangesDetectedEventOutput
 MonitorCreateParams: TypeAlias = CreateMonitorRequestInput
+MonitorCreatedEvent: TypeAlias = MonitorCreatedEventOutput
 MonitorDeleteResponse: TypeAlias = DeleteMonitorResponseOutput
 MonitorEvent: TypeAlias = MonitorEventOutput
 MonitorListResponse: TypeAlias = MonitorListOutput
@@ -4747,6 +5180,9 @@ MonitorUpdateParams: TypeAlias = UpdateMonitorRequestInput
 MonitorWebhookTestEvent: TypeAlias = MonitorWebhookTestEventOutput
 MonitorWebhookTestResponse: TypeAlias = MonitorWebhookTestOutput
 OutputItem: TypeAlias = OutputItemOutput
+ProgramOutputItem: TypeAlias = ProgramOutputItemOutput
+ProgramResultOutputItem: TypeAlias = ProgramResultOutputItemOutput
+ProgrammaticToolCallingTool: TypeAlias = ProgrammaticToolCallingToolInput
 ResponseCancelResponse: TypeAlias = ResponsesCancelResponseOutput
 ResponseCreateParams: TypeAlias = ResponsesRequestInput
 
@@ -4766,6 +5202,7 @@ class ResponsesResponseCreateParamsNonStreaming(BaseModel):
     previous_response_id: Optional[str] = None
     profile: Optional["ProfileReferenceInput"] = None
     prompt_cache_key: Optional[str] = None
+    prompt_cache_options: Optional["PromptCacheOptionsInput"] = None
     reasoning: Optional["ReasoningConfigInput"] = None
     response_format: Optional["ResponseFormatInput"] = None
     service_tier: Optional[Literal["auto", "default", "flex", "priority", "fast"]] = (
@@ -4796,6 +5233,7 @@ class ResponsesResponseCreateParamsStreaming(BaseModel):
     previous_response_id: Optional[str] = None
     profile: Optional["ProfileReferenceInput"] = None
     prompt_cache_key: Optional[str] = None
+    prompt_cache_options: Optional["PromptCacheOptionsInput"] = None
     reasoning: Optional["ReasoningConfigInput"] = None
     response_format: Optional["ResponseFormatInput"] = None
     service_tier: Optional[Literal["auto", "default", "flex", "priority", "fast"]] = (
@@ -5995,13 +6433,23 @@ class DecisionsResource(SyncAPIResource):
         model: str,
         questions: Mapping[str, Union["DecisionQuestionInput", Mapping[str, object]]],
         state: Union[str, dict[str, Any], Sequence[Any]],
+        max_staleness: Union[int, Omit] = omit,
+        mode: Union[Literal["web_grounding"], Omit] = omit,
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
         timeout: float | Timeout | None | NotGiven = not_given,
     ) -> "DecisionsResponseOutput":
         _body = DecisionsRequestInput.model_validate(
-            _without_omitted({"model": model, "questions": questions, "state": state})
+            _without_omitted(
+                {
+                    "max_staleness": max_staleness,
+                    "mode": mode,
+                    "model": model,
+                    "questions": questions,
+                    "state": state,
+                }
+            )
         )
         _body_data = _body.model_dump(mode="json", by_alias=True, exclude_unset=True)
         _query_parameters = _without_omitted({})
@@ -6685,6 +7133,9 @@ class ResponsesResource(SyncAPIResource):
         previous_response_id: Union[str, Omit] = omit,
         profile: Union["ProfileReferenceInput", Omit] = omit,
         prompt_cache_key: Union[str, Omit] = omit,
+        prompt_cache_options: Union[
+            Union["PromptCacheOptionsInput", Mapping[str, object]], Omit
+        ] = omit,
         reasoning: Union[
             Union["ReasoningConfigInput", Mapping[str, object]], Omit
         ] = omit,
@@ -6724,6 +7175,9 @@ class ResponsesResource(SyncAPIResource):
         previous_response_id: Union[str, Omit] = omit,
         profile: Union["ProfileReferenceInput", Omit] = omit,
         prompt_cache_key: Union[str, Omit] = omit,
+        prompt_cache_options: Union[
+            Union["PromptCacheOptionsInput", Mapping[str, object]], Omit
+        ] = omit,
         reasoning: Union[
             Union["ReasoningConfigInput", Mapping[str, object]], Omit
         ] = omit,
@@ -6762,6 +7216,9 @@ class ResponsesResource(SyncAPIResource):
         previous_response_id: Union[str, Omit] = omit,
         profile: Union["ProfileReferenceInput", Omit] = omit,
         prompt_cache_key: Union[str, Omit] = omit,
+        prompt_cache_options: Union[
+            Union["PromptCacheOptionsInput", Mapping[str, object]], Omit
+        ] = omit,
         reasoning: Union[
             Union["ReasoningConfigInput", Mapping[str, object]], Omit
         ] = omit,
@@ -6801,6 +7258,7 @@ class ResponsesResource(SyncAPIResource):
                     "previous_response_id": previous_response_id,
                     "profile": profile,
                     "prompt_cache_key": prompt_cache_key,
+                    "prompt_cache_options": prompt_cache_options,
                     "reasoning": reasoning,
                     "response_format": response_format,
                     "service_tier": service_tier,
@@ -8865,13 +9323,23 @@ class AsyncClientDecisionsResource(AsyncAPIResource):
         model: str,
         questions: Mapping[str, Union["DecisionQuestionInput", Mapping[str, object]]],
         state: Union[str, dict[str, Any], Sequence[Any]],
+        max_staleness: Union[int, Omit] = omit,
+        mode: Union[Literal["web_grounding"], Omit] = omit,
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
         timeout: float | Timeout | None | NotGiven = not_given,
     ) -> "DecisionsResponseOutput":
         _body = DecisionsRequestInput.model_validate(
-            _without_omitted({"model": model, "questions": questions, "state": state})
+            _without_omitted(
+                {
+                    "max_staleness": max_staleness,
+                    "mode": mode,
+                    "model": model,
+                    "questions": questions,
+                    "state": state,
+                }
+            )
         )
         _body_data = _body.model_dump(mode="json", by_alias=True, exclude_unset=True)
         _query_parameters = _without_omitted({})
@@ -9561,6 +10029,9 @@ class AsyncClientResponsesResource(AsyncAPIResource):
         previous_response_id: Union[str, Omit] = omit,
         profile: Union["ProfileReferenceInput", Omit] = omit,
         prompt_cache_key: Union[str, Omit] = omit,
+        prompt_cache_options: Union[
+            Union["PromptCacheOptionsInput", Mapping[str, object]], Omit
+        ] = omit,
         reasoning: Union[
             Union["ReasoningConfigInput", Mapping[str, object]], Omit
         ] = omit,
@@ -9600,6 +10071,9 @@ class AsyncClientResponsesResource(AsyncAPIResource):
         previous_response_id: Union[str, Omit] = omit,
         profile: Union["ProfileReferenceInput", Omit] = omit,
         prompt_cache_key: Union[str, Omit] = omit,
+        prompt_cache_options: Union[
+            Union["PromptCacheOptionsInput", Mapping[str, object]], Omit
+        ] = omit,
         reasoning: Union[
             Union["ReasoningConfigInput", Mapping[str, object]], Omit
         ] = omit,
@@ -9638,6 +10112,9 @@ class AsyncClientResponsesResource(AsyncAPIResource):
         previous_response_id: Union[str, Omit] = omit,
         profile: Union["ProfileReferenceInput", Omit] = omit,
         prompt_cache_key: Union[str, Omit] = omit,
+        prompt_cache_options: Union[
+            Union["PromptCacheOptionsInput", Mapping[str, object]], Omit
+        ] = omit,
         reasoning: Union[
             Union["ReasoningConfigInput", Mapping[str, object]], Omit
         ] = omit,
@@ -9677,6 +10154,7 @@ class AsyncClientResponsesResource(AsyncAPIResource):
                     "previous_response_id": previous_response_id,
                     "profile": profile,
                     "prompt_cache_key": prompt_cache_key,
+                    "prompt_cache_options": prompt_cache_options,
                     "reasoning": reasoning,
                     "response_format": response_format,
                     "service_tier": service_tier,
