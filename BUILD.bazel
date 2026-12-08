@@ -106,6 +106,12 @@ py_wheel(
     ],
     description_file = "README.md",
     distribution = "perplexityai",
+    extra_requires = {
+        "aiohttp": [
+            "aiohttp",
+            "httpx_aiohttp>=0.1.9",
+        ],
+    },
     homepage = "https://github.com/perplexityai/perplexity-py",
     license = "Apache-2.0",
     project_urls = {
@@ -129,4 +135,18 @@ py_wheel(
 build_test(
     name = "wheel_test",
     targets = [":wheel"],
+)
+
+bazel_py_test(
+    name = "wheel_metadata_test",
+    srcs = ["wheel_metadata_test.py"],
+    args = [
+        "$(rootpath :wheel)",
+        "$(rootpath :pyproject.toml)",
+    ],
+    data = [
+        "pyproject.toml",
+        ":wheel",
+    ],
+    deps = ["@pip//packaging"],
 )

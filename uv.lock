@@ -807,7 +807,7 @@ wheels = [
 
 [[package]]
 name = "perplexityai"
-version = "0.43.3"
+version = "0.50.0"
 source = { virtual = "." }
 dependencies = [
     { name = "anyio" },
@@ -830,6 +830,7 @@ dev = [
     { name = "dirty-equals" },
     { name = "httpx-aiohttp" },
     { name = "mypy" },
+    { name = "packaging" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "respx" },
@@ -855,6 +856,7 @@ dev = [
     { name = "dirty-equals", specifier = ">=0.6.0" },
     { name = "httpx-aiohttp" },
     { name = "mypy" },
+    { name = "packaging" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "respx" },
