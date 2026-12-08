@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.51.0](https://github.com/perplexityai/perplexity-py/compare/v0.50.0...v0.51.0) (2026-12-08)
+
+
+### Features
+
+* add Code Mode, prompt caching, Agent snapshot_as_of filters, agent monitors, and Decisions web grounding ([#162](https://github.com/perplexityai/perplexity-py/issues/162)) ([fc75324](https://github.com/perplexityai/perplexity-py/commit/fc75324f3779f77b4b7e52fabc4486cecda7928c))
+
 ## [0.50.0](https://github.com/perplexityai/perplexity-py/compare/v0.49.0...v0.50.0) (2026-11-25)
 
 
