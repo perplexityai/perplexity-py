@@ -1017,6 +1017,7 @@ class CreateBrowserSessionRequestOutput(BaseModel):
 
 
 class CreateMonitorRequestInput(BaseModel):
+    allow_backfill: Optional[bool] = None
     goal: Optional[str] = None
     metadata: Optional["MonitorMetadataInput"] = None
     name: str
@@ -1026,6 +1027,7 @@ class CreateMonitorRequestInput(BaseModel):
 
 
 class CreateMonitorRequestOutput(BaseModel):
+    allow_backfill: Optional[bool] = None
     goal: Optional[str] = None
     metadata: Optional["MonitorMetadataOutput"] = None
     name: str
@@ -2218,6 +2220,7 @@ class ModelListOutput(BaseModel):
 
 
 class MonitorInput(BaseModel):
+    allow_backfill: Optional[bool] = None
     created_at: "MonitorTimestampInput"
     current_run_id: Optional[str] = None
     goal: str
@@ -2236,6 +2239,7 @@ class MonitorInput(BaseModel):
 
 
 class MonitorOutput(BaseModel):
+    allow_backfill: Optional[bool] = None
     created_at: "MonitorTimestampOutput"
     current_run_id: Optional[str] = None
     goal: str
@@ -6761,6 +6765,7 @@ class MonitorsResource(SyncAPIResource):
         schedule: Union["MonitorScheduleRequestInput", Mapping[str, object]],
         targets: "MonitorTargetsInput",
         idempotency_key: Union[str, Omit] = omit,
+        allow_backfill: Union[bool, Omit] = omit,
         goal: Union[str, Omit] = omit,
         metadata: Union[
             Union["MonitorMetadataInput", Mapping[str, object]], Omit
@@ -6774,6 +6779,7 @@ class MonitorsResource(SyncAPIResource):
         _body = CreateMonitorRequestInput.model_validate(
             _without_omitted(
                 {
+                    "allow_backfill": allow_backfill,
                     "goal": goal,
                     "metadata": metadata,
                     "name": name,
@@ -9655,6 +9661,7 @@ class AsyncClientMonitorsResource(AsyncAPIResource):
         schedule: Union["MonitorScheduleRequestInput", Mapping[str, object]],
         targets: "MonitorTargetsInput",
         idempotency_key: Union[str, Omit] = omit,
+        allow_backfill: Union[bool, Omit] = omit,
         goal: Union[str, Omit] = omit,
         metadata: Union[
             Union["MonitorMetadataInput", Mapping[str, object]], Omit
@@ -9668,6 +9675,7 @@ class AsyncClientMonitorsResource(AsyncAPIResource):
         _body = CreateMonitorRequestInput.model_validate(
             _without_omitted(
                 {
+                    "allow_backfill": allow_backfill,
                     "goal": goal,
                     "metadata": metadata,
                     "name": name,
