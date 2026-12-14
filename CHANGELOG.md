@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.51.1](https://github.com/perplexityai/perplexity-py/compare/v0.51.0...v0.51.1) (2026-12-14)
+
+
+### Chores
+
+* sync generated API SDKs ([#166](https://github.com/perplexityai/perplexity-py/issues/166)) ([bf5fd58](https://github.com/perplexityai/perplexity-py/commit/bf5fd58b49497163ecdfb3423692430d29e5802e))
+
 ## [0.51.0](https://github.com/perplexityai/perplexity-py/compare/v0.50.0...v0.51.0) (2026-12-08)
 
 
