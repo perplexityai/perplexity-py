@@ -13,7 +13,9 @@ concurrency:
 jobs:
   release-please:
     name: Create or update release PR
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: release-automation
     permissions:
       contents: write
       issues: write
