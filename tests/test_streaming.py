@@ -44,6 +44,21 @@ async def test_data_missing_event(sync: bool, client: Perplexity, async_client: 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("sync", [True, False], ids=["sync", "async"])
+async def test_stream_starts_with_utf8_bom(sync: bool, client: Perplexity, async_client: AsyncPerplexity) -> None:
+    def body() -> Iterator[bytes]:
+        yield b"\xef"
+        yield b"\xbb\xbfdata: first\n\n"
+        yield b"\xef\xbb\xbfdata: ignored\ndata: \xef\xbb\xbfsecond\n\n"
+
+    iterator = make_event_iterator(content=body(), sync=sync, client=client, async_client=async_client)
+
+    assert (await iter_next(iterator)).data == "first"
+    assert (await iter_next(iterator)).data == "\ufeffsecond"
+    await assert_empty_iter(iterator)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("sync", [True, False], ids=["sync", "async"])
 async def test_event_missing_data(sync: bool, client: Perplexity, async_client: AsyncPerplexity) -> None:
     def body() -> Iterator[bytes]:
         yield b"event: ping\n"

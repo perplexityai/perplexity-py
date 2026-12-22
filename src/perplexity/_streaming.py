@@ -238,6 +238,7 @@ class SSEDecoder:
         self._data = []
         self._last_event_id = None
         self._retry = None
+        self._at_start = True
 
     def iter_bytes(self, iterator: Iterator[bytes]) -> Iterator[ServerSentEvent]:
         """Given an iterator that yields raw binary data, iterate over it & yield every event encountered"""
@@ -285,6 +286,11 @@ class SSEDecoder:
 
     def decode(self, line: str) -> ServerSentEvent | None:
         # See: https://html.spec.whatwg.org/multipage/server-sent-events.html#event-stream-interpretation  # noqa: E501
+
+        if self._at_start:
+            # The event stream may begin with a single UTF-8 byte order mark.
+            self._at_start = False
+            line = line.removeprefix("\ufeff")
 
         if not line:
             if not self._event and not self._data and not self._last_event_id and self._retry is None:
