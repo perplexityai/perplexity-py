@@ -259,13 +259,15 @@ class ApiSearchRequestInput(BaseModel):
     display_server_time: Optional[bool] = None
     last_updated_after_filter: Union[str, None] = None
     last_updated_before_filter: Union[str, None] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
     max_results: Optional[int] = None
     max_tokens: Optional[int] = None
     max_tokens_per_page: Optional[int] = None
     query: Union[str, list[str]]
     search_after_date_filter: Union[str, None] = None
     search_before_date_filter: Union[str, None] = None
-    search_context_size: Optional[Literal["low", "medium", "high"]] = None
+    search_context_size: Optional[Literal["low", "medium", "high", "full"]] = None
     search_domain_filter: Union[list[str], None] = None
     search_language_filter: Union[list[str], None] = None
     search_mode: Union[Literal["web", "academic", "sec"], None] = None
@@ -281,13 +283,15 @@ class ApiSearchRequestOutput(BaseModel):
     display_server_time: Optional[bool] = None
     last_updated_after_filter: Union[str, None] = None
     last_updated_before_filter: Union[str, None] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
     max_results: Optional[int] = None
     max_tokens: Optional[int] = None
     max_tokens_per_page: Optional[int] = None
     query: Union[str, list[str]]
     search_after_date_filter: Union[str, None] = None
     search_before_date_filter: Union[str, None] = None
-    search_context_size: Optional[Literal["low", "medium", "high"]] = None
+    search_context_size: Optional[Literal["low", "medium", "high", "full"]] = None
     search_domain_filter: Union[list[str], None] = None
     search_language_filter: Union[list[str], None] = None
     search_mode: Union[Literal["web", "academic", "sec"], None] = None
@@ -564,6 +568,16 @@ class BrowserSessionResponseOutput(BaseModel):
     status: Optional[Literal["running", "stopped"]] = None
 
 
+class BrowserToolInput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersInput"] = None
+    type: Literal["browser"]
+
+
+class BrowserToolOutput(BaseModel):
+    allowed_callers: Optional["AllowedToolCallersOutput"] = None
+    type: Literal["browser"]
+
+
 class BuiltinSkillInput(BaseModel):
     name: Literal[
         "search", "office", "office/docx", "office/pdf", "office/pptx", "office/xlsx"
@@ -833,11 +847,21 @@ class ContextDocumentOutput(BaseModel):
 class ContextHighlightsInput(BaseModel):
     max_tokens_per_url: Optional[int] = None
     query: str
+    subqueries: Optional[list[str]] = None
 
 
 class ContextHighlightsOutput(BaseModel):
     max_tokens_per_url: Optional[int] = None
     query: str
+    subqueries: Optional[list[str]] = None
+
+
+class ContextMarkdownOptionsInput(BaseModel):
+    inline_links: Optional[bool] = None
+
+
+class ContextMarkdownOptionsOutput(BaseModel):
+    inline_links: Optional[bool] = None
 
 
 class ContextMetadataInput(BaseModel):
@@ -871,6 +895,7 @@ class ContextRequestInput(BaseModel):
     formats: Optional[list[Literal["markdown", "html", "links", "highlights"]]] = None
     highlights: Optional["ContextHighlightsInput"] = None
     if_modified_since: Optional[str] = None
+    markdown: Optional["ContextMarkdownOptionsInput"] = None
     max_age_seconds: Optional[int] = None
     snapshot_as_of: Optional[AwareDatetime] = None
     timeout_ms: Optional[int] = None
@@ -882,6 +907,7 @@ class ContextRequestOutput(BaseModel):
     formats: Optional[list[Literal["markdown", "html", "links", "highlights"]]] = None
     highlights: Optional["ContextHighlightsOutput"] = None
     if_modified_since: Optional[str] = None
+    markdown: Optional["ContextMarkdownOptionsOutput"] = None
     max_age_seconds: Optional[int] = None
     snapshot_as_of: Optional[str] = None
     timeout_ms: Optional[int] = None
@@ -1415,6 +1441,8 @@ EventTypeInput: TypeAlias = Literal[
     "response.reasoning.fetch_url_results",
     "response.reasoning.stopped",
     "response.skill.loaded",
+    "response.sandbox.created",
+    "response.sandbox.results",
 ]
 EventTypeOutput: TypeAlias = Literal[
     "response.created",
@@ -1434,6 +1462,8 @@ EventTypeOutput: TypeAlias = Literal[
     "response.reasoning.fetch_url_results",
     "response.reasoning.stopped",
     "response.skill.loaded",
+    "response.sandbox.created",
+    "response.sandbox.results",
 ]
 
 
@@ -2200,6 +2230,7 @@ class ModelInput(BaseModel):
     id: str
     object: Literal["model"]
     owned_by: str
+    pricing: Optional["ModelPricingInput"] = None
 
 
 class ModelOutput(BaseModel):
@@ -2207,6 +2238,7 @@ class ModelOutput(BaseModel):
     id: str
     object: Literal["model"]
     owned_by: str
+    pricing: Optional["ModelPricingOutput"] = None
 
 
 class ModelListInput(BaseModel):
@@ -2217,6 +2249,22 @@ class ModelListInput(BaseModel):
 class ModelListOutput(BaseModel):
     data: list["ModelOutput"]
     object: Literal["list"]
+
+
+class ModelPricingInput(BaseModel):
+    cache_read: Optional[float] = None
+    cache_write: Optional[float] = None
+    input: float
+    output: float
+    unit: Literal["usd_per_1m_tokens"]
+
+
+class ModelPricingOutput(BaseModel):
+    cache_read: Optional[float] = None
+    cache_write: Optional[float] = None
+    input: float
+    output: float
+    unit: Literal["usd_per_1m_tokens"]
 
 
 class MonitorInput(BaseModel):
@@ -3406,10 +3454,10 @@ class RegexSchemaOutput(BaseModel):
 
 
 RequireApprovalInput: TypeAlias = Union[
-    Literal["always", "never"], "ApprovalFiltersInput"
+    Literal["always", "never"], "ApprovalFiltersInput", None
 ]
 RequireApprovalOutput: TypeAlias = Union[
-    Literal["always", "never"], "ApprovalFiltersOutput"
+    Literal["always", "never"], "ApprovalFiltersOutput", None
 ]
 
 
@@ -3525,6 +3573,42 @@ class ResponseInProgressEventOutput(BaseModel):
     type: Literal["response.in_progress"]
 
 
+class ResponseSandboxCreatedEventInput(BaseModel):
+    container_id: str
+    domain: str
+    sequence_number: int
+    type: Literal["response.sandbox.created"]
+
+
+class ResponseSandboxCreatedEventOutput(BaseModel):
+    container_id: str
+    domain: str
+    sequence_number: int
+    type: Literal["response.sandbox.created"]
+
+
+class ResponseSandboxResultsEventInput(BaseModel):
+    call_id: str
+    code: str
+    container_id: Optional[str] = None
+    language: Literal["python", "bash"]
+    results: list["SandboxResultInput"]
+    sequence_number: int
+    status: Literal["in_progress", "completed", "failed", "timed_out"]
+    type: Literal["response.sandbox.results"]
+
+
+class ResponseSandboxResultsEventOutput(BaseModel):
+    call_id: str
+    code: str
+    container_id: Optional[str] = None
+    language: Literal["python", "bash"]
+    results: list["SandboxResultOutput"]
+    sequence_number: int
+    status: Literal["in_progress", "completed", "failed", "timed_out"]
+    type: Literal["response.sandbox.results"]
+
+
 class ResponseSkillLoadedEventInput(BaseModel):
     name: str
     sequence_number: int
@@ -3555,6 +3639,8 @@ ResponseStreamEventInput: TypeAlias = Union[
     "FetchUrlResultsEventInput",
     "ReasoningStoppedEventInput",
     "ResponseSkillLoadedEventInput",
+    "ResponseSandboxCreatedEventInput",
+    "ResponseSandboxResultsEventInput",
 ]
 ResponseStreamEventOutput: TypeAlias = Union[
     "ResponseCreatedEventOutput",
@@ -3574,6 +3660,8 @@ ResponseStreamEventOutput: TypeAlias = Union[
     "FetchUrlResultsEventOutput",
     "ReasoningStoppedEventOutput",
     "ResponseSkillLoadedEventOutput",
+    "ResponseSandboxCreatedEventOutput",
+    "ResponseSandboxResultsEventOutput",
 ]
 
 
@@ -4140,6 +4228,7 @@ ToolInput: TypeAlias = Union[
     "SandboxToolInput",
     "McpToolInput",
     "ConnectorToolInput",
+    "BrowserToolInput",
 ]
 ToolOutput: TypeAlias = Union[
     "ProgrammaticToolCallingToolOutput",
@@ -4152,6 +4241,7 @@ ToolOutput: TypeAlias = Union[
     "SandboxToolOutput",
     "McpToolOutput",
     "ConnectorToolOutput",
+    "BrowserToolOutput",
 ]
 
 
@@ -4490,6 +4580,8 @@ BatchUsageOutputTokensDetailsInput.model_rebuild(_types_namespace=globals())
 BatchUsageOutputTokensDetailsOutput.model_rebuild(_types_namespace=globals())
 BrowserSessionResponseInput.model_rebuild(_types_namespace=globals())
 BrowserSessionResponseOutput.model_rebuild(_types_namespace=globals())
+BrowserToolInput.model_rebuild(_types_namespace=globals())
+BrowserToolOutput.model_rebuild(_types_namespace=globals())
 BuiltinSkillInput.model_rebuild(_types_namespace=globals())
 BuiltinSkillOutput.model_rebuild(_types_namespace=globals())
 ChatMessageInputInput.model_rebuild(_types_namespace=globals())
@@ -4520,6 +4612,8 @@ ContextDocumentInput.model_rebuild(_types_namespace=globals())
 ContextDocumentOutput.model_rebuild(_types_namespace=globals())
 ContextHighlightsInput.model_rebuild(_types_namespace=globals())
 ContextHighlightsOutput.model_rebuild(_types_namespace=globals())
+ContextMarkdownOptionsInput.model_rebuild(_types_namespace=globals())
+ContextMarkdownOptionsOutput.model_rebuild(_types_namespace=globals())
 ContextMetadataInput.model_rebuild(_types_namespace=globals())
 ContextMetadataOutput.model_rebuild(_types_namespace=globals())
 ContextRequestInput.model_rebuild(_types_namespace=globals())
@@ -4688,6 +4782,8 @@ ModelInput.model_rebuild(_types_namespace=globals())
 ModelOutput.model_rebuild(_types_namespace=globals())
 ModelListInput.model_rebuild(_types_namespace=globals())
 ModelListOutput.model_rebuild(_types_namespace=globals())
+ModelPricingInput.model_rebuild(_types_namespace=globals())
+ModelPricingOutput.model_rebuild(_types_namespace=globals())
 MonitorInput.model_rebuild(_types_namespace=globals())
 MonitorOutput.model_rebuild(_types_namespace=globals())
 MonitorAgentFiltersInput.model_rebuild(_types_namespace=globals())
@@ -4848,6 +4944,10 @@ ResponseFormatTextInput.model_rebuild(_types_namespace=globals())
 ResponseFormatTextOutput.model_rebuild(_types_namespace=globals())
 ResponseInProgressEventInput.model_rebuild(_types_namespace=globals())
 ResponseInProgressEventOutput.model_rebuild(_types_namespace=globals())
+ResponseSandboxCreatedEventInput.model_rebuild(_types_namespace=globals())
+ResponseSandboxCreatedEventOutput.model_rebuild(_types_namespace=globals())
+ResponseSandboxResultsEventInput.model_rebuild(_types_namespace=globals())
+ResponseSandboxResultsEventOutput.model_rebuild(_types_namespace=globals())
 ResponseSkillLoadedEventInput.model_rebuild(_types_namespace=globals())
 ResponseSkillLoadedEventOutput.model_rebuild(_types_namespace=globals())
 ResponsesCostInput.model_rebuild(_types_namespace=globals())
@@ -6327,6 +6427,9 @@ class ContextResource(SyncAPIResource):
             Union["ContextHighlightsInput", Mapping[str, object]], Omit
         ] = omit,
         if_modified_since: Union[str, Omit] = omit,
+        markdown: Union[
+            Union["ContextMarkdownOptionsInput", Mapping[str, object]], Omit
+        ] = omit,
         max_age_seconds: Union[int, Omit] = omit,
         snapshot_as_of: Union[datetime, Omit] = omit,
         timeout_ms: Union[int, Omit] = omit,
@@ -6342,6 +6445,7 @@ class ContextResource(SyncAPIResource):
                     "formats": formats,
                     "highlights": highlights,
                     "if_modified_since": if_modified_since,
+                    "markdown": markdown,
                     "max_age_seconds": max_age_seconds,
                     "snapshot_as_of": snapshot_as_of,
                     "timeout_ms": timeout_ms,
@@ -7436,12 +7540,16 @@ class SearchResource(SyncAPIResource):
         display_server_time: Union[bool, Omit] = omit,
         last_updated_after_filter: Union[Union[str, None], Omit] = omit,
         last_updated_before_filter: Union[Union[str, None], Omit] = omit,
+        latitude: Union[float, Omit] = omit,
+        longitude: Union[float, Omit] = omit,
         max_results: Union[int, Omit] = omit,
         max_tokens: Union[int, Omit] = omit,
         max_tokens_per_page: Union[int, Omit] = omit,
         search_after_date_filter: Union[Union[str, None], Omit] = omit,
         search_before_date_filter: Union[Union[str, None], Omit] = omit,
-        search_context_size: Union[Literal["low", "medium", "high"], Omit] = omit,
+        search_context_size: Union[
+            Literal["low", "medium", "high", "full"], Omit
+        ] = omit,
         search_domain_filter: Union[Union[Sequence[str], None], Omit] = omit,
         search_language_filter: Union[Union[Sequence[str], None], Omit] = omit,
         search_mode: Union[Union[Literal["web", "academic", "sec"], None], Omit] = omit,
@@ -7462,6 +7570,8 @@ class SearchResource(SyncAPIResource):
                     "display_server_time": display_server_time,
                     "last_updated_after_filter": last_updated_after_filter,
                     "last_updated_before_filter": last_updated_before_filter,
+                    "latitude": latitude,
+                    "longitude": longitude,
                     "max_results": max_results,
                     "max_tokens": max_tokens,
                     "max_tokens_per_page": max_tokens_per_page,
@@ -9215,6 +9325,9 @@ class AsyncClientContextResource(AsyncAPIResource):
             Union["ContextHighlightsInput", Mapping[str, object]], Omit
         ] = omit,
         if_modified_since: Union[str, Omit] = omit,
+        markdown: Union[
+            Union["ContextMarkdownOptionsInput", Mapping[str, object]], Omit
+        ] = omit,
         max_age_seconds: Union[int, Omit] = omit,
         snapshot_as_of: Union[datetime, Omit] = omit,
         timeout_ms: Union[int, Omit] = omit,
@@ -9230,6 +9343,7 @@ class AsyncClientContextResource(AsyncAPIResource):
                     "formats": formats,
                     "highlights": highlights,
                     "if_modified_since": if_modified_since,
+                    "markdown": markdown,
                     "max_age_seconds": max_age_seconds,
                     "snapshot_as_of": snapshot_as_of,
                     "timeout_ms": timeout_ms,
@@ -10334,12 +10448,16 @@ class AsyncClientSearchResource(AsyncAPIResource):
         display_server_time: Union[bool, Omit] = omit,
         last_updated_after_filter: Union[Union[str, None], Omit] = omit,
         last_updated_before_filter: Union[Union[str, None], Omit] = omit,
+        latitude: Union[float, Omit] = omit,
+        longitude: Union[float, Omit] = omit,
         max_results: Union[int, Omit] = omit,
         max_tokens: Union[int, Omit] = omit,
         max_tokens_per_page: Union[int, Omit] = omit,
         search_after_date_filter: Union[Union[str, None], Omit] = omit,
         search_before_date_filter: Union[Union[str, None], Omit] = omit,
-        search_context_size: Union[Literal["low", "medium", "high"], Omit] = omit,
+        search_context_size: Union[
+            Literal["low", "medium", "high", "full"], Omit
+        ] = omit,
         search_domain_filter: Union[Union[Sequence[str], None], Omit] = omit,
         search_language_filter: Union[Union[Sequence[str], None], Omit] = omit,
         search_mode: Union[Union[Literal["web", "academic", "sec"], None], Omit] = omit,
@@ -10360,6 +10478,8 @@ class AsyncClientSearchResource(AsyncAPIResource):
                     "display_server_time": display_server_time,
                     "last_updated_after_filter": last_updated_after_filter,
                     "last_updated_before_filter": last_updated_before_filter,
+                    "latitude": latitude,
+                    "longitude": longitude,
                     "max_results": max_results,
                     "max_tokens": max_tokens,
                     "max_tokens_per_page": max_tokens_per_page,
