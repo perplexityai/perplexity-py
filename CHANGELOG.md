@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.52.0](https://github.com/perplexityai/perplexity-py/compare/v0.51.1...v0.52.0) (2026-12-23)
+
+
+### Features
+
+* add Search coordinates and full context size, Context inline links and subqueries, model pricing, the browser tool, and sandbox stream events ([#172](https://github.com/perplexityai/perplexity-py/issues/172)) ([5de02cb](https://github.com/perplexityai/perplexity-py/commit/5de02cbcd2b49b259e96ecfc7beed384efd1cdeb))
+
+
+### Documentation
+
+* use current Decisions model alias in examples ([#169](https://github.com/perplexityai/perplexity-py/issues/169)) ([6f8e47b](https://github.com/perplexityai/perplexity-py/commit/6f8e47be962f311e485283849825bbed078589bb))
+
 ## [0.51.1](https://github.com/perplexityai/perplexity-py/compare/v0.51.0...v0.51.1) (2026-12-14)
 
 
