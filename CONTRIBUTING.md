@@ -93,10 +93,18 @@ Do not bump versions or publish from a development branch.
    Commits.
 3. Review and merge that PR. It updates the changelog and version files, then
    creates the `v<version>` tag and GitHub release.
-4. The published GitHub release triggers `Publish PyPI`, which builds `//:wheel`
-   and uploads it through PyPI Trusted Publishing.
+4. The published GitHub release dispatches `Publish PyPI` on `main`. The workflow
+   verifies that the tag points to a commit on `main`, builds `//:wheel` at that
+   commit, and waits for approval to upload the wheel through PyPI Trusted
+   Publishing.
+   If `main` has advanced since the release, PyPI records the newer workflow
+   revision. The upload job names the commit used to build the wheel.
 
-Release automation requires `RELEASE_TOKEN`. PyPI trusts `publish-pypi.yml`
-through GitHub Actions OIDC; no PyPI token is stored in GitHub. For a failed
-upload, rerun `Publish PyPI` against the existing release tag; do not create a
-new version.
+Keep `RELEASE_TOKEN` in the `release-automation` GitHub environment, restricted
+to the `main` branch. Restrict the `pypi` environment to the `main` branch and
+require independent approval. The PyPI trusted publisher must require the
+`pypi` environment for `publish-pypi.yml`.
+
+For a failed upload, rerun `Publish PyPI` from `main` with the existing release
+tag as input. The publisher checks that the wheel on PyPI matches the built
+artifact, including when the version already exists.
